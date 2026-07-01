@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gif Me</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/styles/main.css">
+</head>
+<body>
+    <main class="page">
+        <header class="hero">
+            <div>
+                <h1>Gif Me</h1>
+                <p>Browse, search, and download your GIF and APNG animation collection.</p>
+            </div>
+        </header>
+
+        <section class="toolbar" aria-label="Animation filters">
+            <div class="search-row">
+                <label class="search-wrap" for="searchInput">
+                    <input id="searchInput" type="search" placeholder="Search by name, category, or keywords...">
+                    <span>Search</span>
+                </label>
+                <div id="resultCount" class="status" aria-live="polite"></div>
+            </div>
+            <div id="categoryChips" class="chips"></div>
+        </section>
+
+        <section id="gallery" class="grid" aria-label="Animation gallery"></section>
+        <section id="emptyState" class="empty">No animations match your search yet. Try a different keyword or category.</section>
+    </main>
+
+    <script>
+        const fallbackAnimationFiles = [
+            "Blue-Energy-Stroke-frame.png",
+            "Blue-Pink-Saber-frame.png",
+            "Green-Energy-Stroke-frame.png",
+            "Minecraft-frame.png",
+            "Pink-Energy-Stroke-frame.png",
+            "PurpleYellowSaber-frame.png",
+            "Red-Energy-Stroke-frame.png",
+            "Rick-and-morty-portal.png",
+            "TurquoiseRedSaber-frame.png",
+            "anime-girl-dance.png",
+            "baby groot.gif",
+            "barney.gif",
+            "batman flying.gif",
+            "batman logo black.gif",
+            "batman-logo.gif",
+            "batman.gif",
+            "big lewbowski.gif",
+            "black panther.gif",
+            "blob-shape.png",
+            "blueball.png",
+            "cactus-change.png",
+            "cactus.png",
+            "calvin-and-hobbes-calvin.gif",
+            "captain-america-shield.gif",
+            "captain-america-thumbs-up.gif",
+            "cat dancing.gif",
+            "cat shocked.gif",
+            "cat-anger.png",
+            "cat-chase-yarn.png",
+            "cat-cute.gif",
+            "cat-paw.png",
+            "char1.png",
+            "charmander-chase-tail.png",
+            "cheese-golf.png",
+            "chic-scan.png",
+            "cute-earth.png",
+            "cyber-panda.png",
+            "dbz-balls.png",
+            "dexters-lab.gif",
+            "diablo.gif",
+            "dog-play-heart.png",
+            "dog-swim.png",
+            "duck.png",
+            "fat-ghost.png",
+            "flame.png",
+            "floral-frame.png",
+            "game-console.png",
+            "ghost-eat-sandwitch.gif",
+            "ghostbusters.png",
+            "green-alien-float.png",
+            "groot music.gif",
+            "hello-Kitty.png",
+            "homer-hiding.png",
+            "iron-man.gif",
+            "irongram.png",
+            "ironhelm-spin.png",
+            "ironman.png",
+            "johnny-bravo.gif",
+            "lego.png",
+            "minecraft-sword.png",
+            "napoleon dynamite.gif",
+            "panda-eating.png",
+            "panda-face.png",
+            "panda1.png",
+            "pika.png",
+            "pika2.png",
+            "ping-pong.png",
+            "poke4.png",
+            "poke5.png",
+            "poke6.png",
+            "pokemon3.png",
+            "pokemonFrame.png",
+            "portal.png",
+            "powerpuff-girls.gif",
+            "press-start.png",
+            "r2d2.gif",
+            "raichu-sleep.png",
+            "rainbow-cat.png",
+            "ship-launch.png",
+            "sonic.gif",
+            "spaceship-fly-around.png",
+            "spaceship-fly.png",
+            "spaceship-launch.png",
+            "spider man swing.gif",
+            "spiderman.gif",
+            "star wars.gif",
+            "starwars-walking.gif",
+            "stitch-hug-pillow.png",
+            "storm trooper.gif",
+            "super-mario.gif",
+            "targets.png",
+            "tetris full.gif",
+            "tetris.gif",
+            "thumbs-up-borat.gif",
+            "toy story rex.gif",
+            "toy story woody.gif",
+            "tree-bloom.png",
+            "tree1.png",
+            "w9.png",
+            "wolverine.gif"
+        ];
+
+        const MANIFEST_URL = "assets/animations/manifest.json";
+
+        async function loadAnimationFiles() {
+            try {
+                const response = await fetch(`${MANIFEST_URL}?v=${Date.now()}`, { cache: "no-store" });
+                if (!response.ok) {
+                    throw new Error(`Manifest request failed with ${response.status}`);
+                }
+
+                const data = await response.json();
+                if (Array.isArray(data.files) && data.files.length) {
+                    return data.files;
+                }
+
+                throw new Error("Manifest is missing a valid files array");
+            } catch (error) {
+                console.warn("Using fallback animation list:", error);
+                return fallbackAnimationFiles;
+            }
+        }
+
+        const categoryRules = [
+            { id: "superheroes", label: "Superheroes", tests: ["batman", "spider", "iron", "captain-america", "panther", "wolverine"] },
+            { id: "anime", label: "Anime", tests: ["anime", "dbz", "charmander", "pokemon", "pika", "raichu", "poke"] },
+            { id: "gaming", label: "Gaming", tests: ["minecraft", "mario", "sonic", "tetris", "lego", "press-start", "game-console", "ping-pong"] },
+            { id: "animals", label: "Animals", tests: ["cat", "dog", "duck", "panda", "groot"] },
+            { id: "sci-fi", label: "Sci-Fi", tests: ["star", "r2d2", "storm", "portal", "spaceship", "alien", "saber", "energy"] },
+            { id: "cartoons-tv", label: "Cartoons & TV", tests: ["rick", "morty", "homer", "johnny", "dexters", "barney", "powerpuff", "calvin", "hobbes", "toy", "stitch"] },
+            { id: "effects", label: "Effects & Frames", tests: ["frame", "flame", "blob", "floral", "targets", "scan", "stroke", "shape"] }
+        ];
+
+        function dedupe(values) {
+            return [...new Set(values)];
+        }
+
+        function normalizeName(fileName) {
+            return fileName.replace(/\.[^/.]+$/, "");
+        }
+
+        function prettyName(fileName) {
+            return normalizeName(fileName)
+                .replace(/[-_]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function splitKeywords(fileName) {
+            return normalizeName(fileName)
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, " ")
+                .replace(/-/g, " ")
+                .split(/\s+/)
+                .filter(Boolean);
+        }
+
+        function inferCategories(lowerName) {
+            const matches = categoryRules
+                .filter(rule => rule.tests.some(test => lowerName.includes(test)))
+                .map(rule => rule.label);
+
+            return matches.length ? matches : ["Misc"];
+        }
+
+        function buildCatalog(fileNames) {
+            return fileNames.map((fileName, index) => {
+                const lowerName = normalizeName(fileName).toLowerCase();
+                const categories = inferCategories(lowerName);
+                const ext = fileName.toLowerCase().endsWith(".gif") ? "GIF" : "APNG/PNG";
+                const tags = dedupe([
+                    ...splitKeywords(fileName),
+                    ...categories.map(c => c.toLowerCase()),
+                    ext.toLowerCase(),
+                    "download"
+                ]);
+
+                return {
+                    id: `${lowerName}-${index}`,
+                    fileName,
+                    title: prettyName(fileName),
+                    categories,
+                    primaryCategory: categories[0],
+                    ext,
+                    tags,
+                    src: `assets/animations/${encodeURIComponent(fileName)}`
+                };
+            });
+        }
+
+        let catalog = [];
+        let allCategories = ["All"];
+
+        let activeCategory = "All";
+
+        const searchInput = document.getElementById("searchInput");
+        const categoryChips = document.getElementById("categoryChips");
+        const gallery = document.getElementById("gallery");
+        const resultCount = document.getElementById("resultCount");
+        const emptyState = document.getElementById("emptyState");
+
+        resultCount.textContent = "Loading animations...";
+
+        function setCatalog(fileNames) {
+            catalog = buildCatalog(fileNames);
+            allCategories = ["All", ...dedupe(catalog.map(item => item.primaryCategory)).sort((a, b) => a.localeCompare(b))];
+        }
+
+        function renderCategories() {
+            categoryChips.innerHTML = allCategories.map(category => `
+                <button
+                    class="chip"
+                    type="button"
+                    data-category="${category}"
+                    aria-pressed="${category === activeCategory}">
+                    ${category}
+                </button>
+            `).join("");
+        }
+
+        function matchesQuery(item, query) {
+            if (!query) return true;
+            const haystack = `${item.fileName} ${item.title} ${item.tags.join(" ")}`.toLowerCase();
+            return haystack.includes(query);
+        }
+
+        function filterCatalog() {
+            const query = searchInput.value.trim().toLowerCase();
+            return catalog.filter(item => {
+                const categoryMatch = activeCategory === "All" || item.primaryCategory === activeCategory;
+                return categoryMatch && matchesQuery(item, query);
+            });
+        }
+
+        function renderGallery(items) {
+            gallery.innerHTML = items.map(item => `
+                <article class="card">
+                    <div class="preview">
+                        <img src="${item.src}" alt="${item.title}" loading="lazy">
+                    </div>
+                    <div class="content">
+                        <h2 class="name">${item.title}</h2>
+                        <div class="meta">
+                            <span class="badge">${item.primaryCategory}</span>
+                            <span class="badge">${item.ext}</span>
+                        </div>
+                        <a class="download" href="${item.src}" download="${item.fileName}">Download</a>
+                    </div>
+                </article>
+            `).join("");
+
+            emptyState.style.display = items.length ? "none" : "block";
+            resultCount.textContent = `${items.length} of ${catalog.length} animations`;
+        }
+
+        function updateView() {
+            const items = filterCatalog();
+            renderGallery(items);
+            renderCategories();
+        }
+
+        categoryChips.addEventListener("click", event => {
+            const button = event.target.closest("button[data-category]");
+            if (!button) return;
+            activeCategory = button.dataset.category;
+            updateView();
+        });
+
+        searchInput.addEventListener("input", updateView);
+
+        async function init() {
+            const files = await loadAnimationFiles();
+            setCatalog(files);
+            updateView();
+        }
+
+        init();
+    </script>
+</body>
+</html>

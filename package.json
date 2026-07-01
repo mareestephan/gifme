@@ -1,0 +1,14 @@
+{
+  "name": "gifme",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:manifest": "node scripts/generate-animation-manifest.js",
+    "build:styles": "sass src/scss/main.scss assets/styles/main.css --no-source-map --style=expanded",
+    "watch:styles": "sass --watch src/scss/main.scss:assets/styles/main.css --style=expanded",
+    "sync": "npm run build:manifest && npm run build:styles"
+  },
+  "devDependencies": {
+    "sass": "^1.89.2"
+  }
+}
